@@ -1,0 +1,200 @@
+{
+ "title": "Semantic Cache",
+ "uid": "semcache",
+ "schemaVersion": 39,
+ "refresh": "5s",
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "id": 1,
+   "title": "Hit rate (5m)",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(cache_requests_total{status=\"HIT\"}[5m])) / sum(rate(cache_requests_total{status=~\"HIT|MISS\"}[5m]))",
+     "legendFormat": "hit rate"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Estimated dollars saved",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cache_cost_saved_usd_total",
+     "legendFormat": "saved"
+    },
+    {
+     "refId": "B",
+     "expr": "cache_cost_spent_usd_total",
+     "legendFormat": "spent"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Latency, cached vs uncached",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.5, sum by (le,status) (rate(cache_latency_seconds_bucket[5m])))",
+     "legendFormat": "p50 {{status}}"
+    },
+    {
+     "refId": "B",
+     "expr": "histogram_quantile(0.95, sum by (le,status) (rate(cache_latency_seconds_bucket[5m])))",
+     "legendFormat": "p95 {{status}}"
+    },
+    {
+     "refId": "C",
+     "expr": "histogram_quantile(0.99, sum by (le,status) (rate(cache_latency_seconds_bucket[5m])))",
+     "legendFormat": "p99 {{status}}"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Cache entries and evictions",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cache_entries",
+     "legendFormat": "entries"
+    },
+    {
+     "refId": "B",
+     "expr": "cache_evictions_total",
+     "legendFormat": "evicted"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Requests per second",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 16,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (status) (rate(cache_requests_total[1m]))",
+     "legendFormat": "{{status}}"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Similarity of nearest match",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 16,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (le) (increase(cache_similarity_bucket[1h]))",
+     "legendFormat": "{{le}}"
+    }
+   ]
+  }
+ ]
+}
