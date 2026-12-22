@@ -1,0 +1,33 @@
+services:
+  proxy:
+    build: .
+    env_file: .env
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      DATA_DIR: /data
+      OLLAMA_URL: http://host.docker.internal:11434
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["appdata:/data"]
+    depends_on: [qdrant]
+    restart: unless-stopped
+  qdrant:
+    image: qdrant/qdrant
+    volumes: ["qdrantdata:/qdrant/storage"]
+    restart: unless-stopped
+  prometheus:
+    image: prom/prometheus
+    volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus]
+volumes:
+  appdata:
+  qdrantdata:
