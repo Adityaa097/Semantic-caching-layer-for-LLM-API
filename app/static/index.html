@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Semantic Cache</title>
+<style>
+:root{--bg:#f3f7f6;--card:#fff;--ink:#14302c;--dim:#566f6a;--line:#d8e5e2;--brand:#0f766e;--on:#fff;--soft:#e4f1ee;--hit:#127a43;--hitbg:#e3f5e9;--miss:#9a5200;--missbg:#fdf0dc}
+[data-theme=dark]{--bg:#0f1917;--card:#172422;--ink:#e6f1ef;--dim:#9db5b0;--line:#2b3d3a;--brand:#4fc3b5;--on:#06201c;--soft:#1f3330;--hit:#6fdc9c;--hitbg:#163a27;--miss:#ffc16b;--missbg:#3d2d12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:auto;padding:0 18px 60px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:26px 0 6px}
+h1{font-size:25px;margin:0}h2{font-size:18px;margin:26px 0 10px}header p{margin:4px 0 0;color:var(--dim)}
+nav{display:flex;flex-wrap:wrap;gap:4px;background:var(--soft);padding:5px;border-radius:12px;margin:18px 0}
+nav button{flex:1;border:0;background:none;color:var(--dim);white-space:nowrap}nav button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0002}
+button,select{white-space:nowrap;font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px}
+button:hover{border-color:var(--brand)}button:disabled{opacity:.55;cursor:wait}
+button.primary{background:var(--brand);border-color:var(--brand);color:var(--on);font-weight:600;padding:11px 26px}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.card,.entry{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+label{display:block;font-weight:600;margin-bottom:12px}
+input,textarea,label select{display:block;width:100%;font:inherit;font-weight:400;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-top:5px}
+details{margin-bottom:14px}summary{cursor:pointer;color:var(--dim);margin-bottom:10px}
+.line{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.samples button{border-radius:99px;font-size:14px;padding:5px 13px}
+.tag{font-weight:700;font-size:13px;padding:3px 11px;border-radius:99px;background:var(--soft)}
+.HIT .tag{background:var(--hitbg);color:var(--hit)}.MISS .tag{background:var(--missbg);color:var(--miss)}
+.track{flex:1;min-width:70px;height:8px;background:var(--soft);border-radius:9px;overflow:hidden}.track i{display:block;height:8px;min-width:4px;background:var(--dim)}
+.HIT .track i{background:var(--hit)}.MISS .track i{background:var(--miss)}
+.num{font-variant-numeric:tabular-nums;font-weight:600}
+.q{font-weight:700;margin-top:12px}.a{white-space:pre-wrap;word-break:break-word;margin:4px 0 8px}.dim{color:var(--dim)}.entry .line button{padding:4px 14px}
+.figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px}
+.figures div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}.figures b{display:block;font-size:27px}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px}
+table{width:100%;border-collapse:collapse}th{font-size:13px;color:var(--dim)}td,th{text-align:left;padding:10px 14px 10px 0;vertical-align:top}td{border-top:1px solid var(--line)}
+li{margin-bottom:10px}
+</style></head><body>
+<div class="wrap">
+<header><div><h1>Semantic Cache</h1><p>Ask a question. If it was answered before, even in other words, you get the saved answer instantly.</p></div>
+<button id="theme" type="button">Dark mode</button></header>
+<nav><button data-t="play" class="on">Ask</button><button data-t="stats">Savings</button><button data-t="entries">Saved answers</button>
+<button data-t="tune">Strictness</button><button data-t="near">Almost matched</button><button data-t="how">How it works</button></nav>
+<main>
+<section id="play">
+<div class="card">
+<label>Your question<textarea id="q" rows="3" placeholder="Type anything, for example: What is Python?"></textarea></label>
+<div class="line samples"><span class="dim">Try in order:</span></div>
+<details style="margin-top:14px"><summary>Model and instructions</summary>
+<label>Model<select id="model"><option>demo</option><option>llama3.2</option><option>gpt-6-luna</option><option>claude-haiku-5-5</option></select></label>
+<label>Instructions for the model<input id="system" value="You are a helpful assistant. Answer briefly."></label></details>
+<div class="line" style="margin-top:12px"><button class="primary" id="send">Ask</button><span class="dim">or press ⌘ + Return</span></div>
+<div class="dim" id="mode" style="margin-top:10px;font-size:13px"></div>
+</div>
+<h2>Your answers</h2><div id="out"><div class="entry dim" id="empty">Nothing yet. Press one of the examples above, then Ask.</div></div>
+</section>
+<section id="stats" hidden></section><section id="entries" hidden></section><section id="tune" hidden></section><section id="near" hidden></section>
+<section id="how" hidden><h2>What happens when you ask</h2><ol>
+<li>The app calls this server in the OpenAI chat format instead of calling the model provider.</li>
+<li>The last user message is turned into a vector (an embedding).</li>
+<li>Qdrant finds the closest stored question that has the same model, system prompt, settings and earlier messages.</li>
+<li>If similarity reaches the threshold, and numbers, negations and word order do not conflict, the stored answer is returned. This is a HIT.</li>
+<li>Otherwise the model is called, and a complete answer is stored with an expiry time. This is a MISS.</li>
+<li>Every request is logged, which feeds the metrics, the threshold comparison and Prometheus.</li></ol></section>
+</main></div>
+<script>
+const $=s=>document.querySelector(s);
+// Text is only ever inserted as text, so model output can never run as HTML.
+function el(tag,attrs={},...kids){const n=Object.assign(document.createElement(tag),attrs);n.append(...kids);return n}
+const table=(head,rows,none)=>rows.length?el('div',{className:'scroll'},el('table',{},el('tr',{},...head.map(h=>el('th',{textContent:h}))),...rows.map(r=>el('tr',{},...r.map(c=>el('td',{},c instanceof Node?c:String(c))))))):el('p',{className:'dim',textContent:none});
+const api=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw new Error('Server returned '+r.status);return r.json()};
+const money=x=>'$'+x.toFixed(6), ms=x=>x==null?'–':Math.round(x)+' ms';
+let slowest=1;
+function bars(){document.querySelectorAll('.track i').forEach(i=>i.style.width=(100*i.dataset.ms/slowest)+'%')}
+function add(status,time,question,answer,note,actions){
+  $('#empty')?.remove();slowest=Math.max(slowest,time);
+  const bar=el('i');bar.dataset.ms=time;
+  $('#out').prepend(el('div',{className:'entry'},
+    el('div',{className:'line '+status},el('span',{className:'tag',textContent:{HIT:'Saved answer',MISS:'New answer',BYPASS:'Not cached',ERROR:'Problem'}[status]||status}),el('span',{className:'track'},bar),el('span',{className:'num',textContent:ms(time)})),
+    el('div',{className:'q',textContent:question}),el('div',{className:'a',textContent:answer}),el('div',{className:'dim',textContent:note}),...actions));
+  bars();
+}
+async function send(){
+  const q=$('#q').value.trim();if(!q||$('#send').disabled)return;
+  $('#send').disabled=true;$('#send').textContent='Waiting…';const start=performance.now();
+  try{
+    const r=await fetch('/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:$('#model').value,messages:[{role:'system',content:$('#system').value},{role:'user',content:q}]})});
+    const data=await r.json(),h=r.headers,time=performance.now()-start;
+    if(!r.ok){add('ERROR',time,q,data.error?.message||data.detail||'Request failed','HTTP '+r.status,[]);return}
+    const status=h.get('X-Cache'),note=[];
+    if(h.get('X-Cache-Similarity'))note.push('Match '+Math.round(100*h.get('X-Cache-Similarity'))+'% (needs '+Math.round(100*h.get('X-Cache-Threshold'))+'%)');
+    if(h.get('X-Cache-Reason'))note.push(h.get('X-Cache-Reason'));
+    const actions=[];
+    if(status==='HIT'){const row=el('div',{className:'line'},el('span',{className:'dim',textContent:'Was this answer right?'}));
+      for(const [v,label] of [['good','Yes'],['wrong','No']]){const b=el('button',{textContent:label});
+        b.onclick=async()=>{const f=await api(`/api/feedback/${h.get('X-Cache-Request')}?verdict=${v}`,{method:'POST'});row.replaceChildren(el('span',{className:'dim',textContent:`Thanks. Match needed for ${f.type}: ${f.threshold.toFixed(3)}`}))};row.append(b)}
+      actions.push(row)}
+    add(status,time,q,data.choices[0].message.content,note.join(' · '),actions);
+  }catch(e){add('ERROR',performance.now()-start,q,e.message,'',[])}
+  finally{$('#send').disabled=false;$('#send').textContent='Ask'}
+}
+const views={
+ async stats(){const s=await api('/api/stats');
+  const figure=(n,v)=>el('div',{},el('span',{className:'dim',textContent:n}),el('b',{textContent:v}));
+  return [el('div',{className:'figures'},figure('Answered from memory',Math.round(s.hit_rate*100)+'%'),figure('Questions asked',s.requests),figure('Saved answers used',s.hits||0),figure('New answers',s.misses||0),figure('Answers stored',s.entries)),
+   el('div',{className:'figures'},figure('Saved answer speed',ms(s.hit_ms)),figure('New answer speed',ms(s.miss_ms)),figure('Money saved (estimate)',money(s.saved)),figure('Money spent (estimate)',money(s.spent))),
+   el('h2',{textContent:'How close a question must be'}),table(['Request type','Threshold'],Object.entries(s.thresholds).map(([k,v])=>[k,v.toFixed(3)]),'')]},
+ async entries(){const rows=await api('/api/entries');
+  const del=(label,q,ask)=>{const b=el('button',{textContent:label});b.onclick=async()=>{if(ask&&!confirm(ask))return;await api('/api/entries?'+q,{method:'DELETE'});show('entries')};return b};
+  return [...(rows.length?[el('p',{},del('Clear all','all=true','Delete every stored answer?'))]:[]),
+   table(['Question','Answer','Model','Hits','Lifetime',''],rows.map(r=>[r.prompt,r.content.slice(0,140),r.model,r.hits,r.ttl_tier==='short'?'1 hour':'24 hours',del('Delete','id='+r.id)]),'Nothing saved yet. Ask something first.')]},
+ async tune(){const rows=await api('/api/tuner');
+  return [el('p',{textContent:'What each threshold would have done on past requests. Lower gives more hits and more risk. "Marked wrong" counts only answers you rated.'}),
+   table(['Threshold','Hit rate','Rated','Marked wrong'],rows.map(r=>[r.threshold.toFixed(2),Math.round(r.hit_rate*100)+'%',r.rated,r.wrong]),'')]},
+ async near(){const rows=await api('/api/near-misses');
+  return [el('p',{textContent:'Questions that fell just short of the threshold.'}),table(['Asked','Closest stored question','Similarity','Needed'],rows.map(r=>[r.prompt,r.nearest,r.similarity.toFixed(4),r.threshold.toFixed(3)]),'Nothing yet.')]}
+};
+async function show(t){document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.t===t?'on':'');
+  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);
+  if(views[t]){try{$('#'+t).replaceChildren(...await views[t]())}catch(e){$('#'+t).textContent=e.message}}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+for(const s of ['What is Python?','Explain Python to me','What is Java?','Is 7 a prime number?','Is 9 a prime number?']){
+  const b=el('button',{textContent:s});b.onclick=()=>{$('#q').value=s;$('#q').focus()};$('.samples').append(b)}
+function theme(t){document.documentElement.dataset.theme=t;$('#theme').textContent=t==='dark'?'Light mode':'Dark mode';try{localStorage.setItem('theme',t)}catch(e){}}
+let saved;try{saved=localStorage.getItem('theme')}catch(e){}
+theme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('#theme').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+$('#send').onclick=send;$('#q').onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();send()}};
+api('/api/config').then(c=>{if(![...$('#model').options].some(o=>o.value===c.default_model))$('#model').add(new Option(c.default_model));$('#model').value=c.default_model;$('#mode').textContent=c.embeddings==='demo'?'Demo mode: answers are simulated and matching is by words only.':'Matching by meaning with '+c.embeddings+' embeddings.'});
+</script></body></html>
