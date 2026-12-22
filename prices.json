@@ -1,0 +1,6 @@
+{
+  "_note": "USD per 1 million tokens [input, output]. Checked Dec 2026; edit when prices change. Haiku price is for prompts up to 100K tokens.",
+  "gpt-6-luna": [0.10, 0.50],
+  "claude-haiku-5-5": [0.10, 0.50],
+  "demo": [0.10, 0.50]
+}
