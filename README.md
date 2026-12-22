@@ -10,6 +10,10 @@
 
 **A practical way to make repeat LLM requests faster and less expensive.**
 
+## 🌐 Live demo
+
+👉 **[Open the live demo](https://semantic-caching-layer-for-llm-api.onrender.com)**
+
 When an AI application gets the same question again, it usually sends another request to the model—even if it has already answered a very similar question. That means another API call, more waiting, and potentially another charge.
 
 This project adds a caching layer between an application and its language model. It looks for a previous question with a similar meaning and reuses the earlier answer when the match is safe enough. If it cannot find a reliable match, it sends the request to the model as usual.
@@ -54,6 +58,7 @@ The actual savings depend on how often requests repeat, the model being used, em
 ## ✨ What it currently does
 
 - 🔌 **OpenAI-compatible API:** Provides a chat-completions endpoint that can be used by compatible clients.
+- 🌐 **Hosted demo:** Try the deployed application using the live demo link near the top of this README.
 - 🧠 **Semantic search:** Uses embeddings and Qdrant to find questions with similar meaning, even when the wording is different.
 - 🛡️ **Matching safeguards:** Checks for potentially important differences, such as changed numbers or negation, before reusing an answer.
 - 🔒 **Context separation:** Keeps cache entries separate across models, system prompts, and relevant settings.
